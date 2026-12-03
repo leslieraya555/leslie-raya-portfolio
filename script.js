@@ -1,109 +1,85 @@
+"use strict";
 
-// Leslie Raya Portfolio — script.js
-
-// AUTOMATIC COPYRIGHT YEAR
+// Update the copyright year in the footer.
 const year = document.getElementById("year");
 
 if (year) {
   year.textContent = new Date().getFullYear();
 }
 
-// MOBILE NAVIGATION
+// Mobile navigation. The breakpoint matches style.css.
 const menuToggle = document.getElementById("menuToggle");
 const siteNav = document.getElementById("siteNav");
-
-function closeMenu() {
-  if (!menuToggle || !siteNav) return;
-
-  siteNav.classList.remove("open");
-
-  menuToggle.setAttribute("aria-expanded", "false");
-  menuToggle.setAttribute("aria-label", "Open navigation");
-}
+const mobileLayout = window.matchMedia("(max-width: 720px)");
 
 if (menuToggle && siteNav) {
-  menuToggle.addEventListener("click", () => {
-    const isOpen = siteNav.classList.toggle("open");
-
+  function setMenuOpen(isOpen) {
+    siteNav.classList.toggle("open", isOpen);
     menuToggle.setAttribute("aria-expanded", String(isOpen));
     menuToggle.setAttribute(
       "aria-label",
       isOpen ? "Close navigation" : "Open navigation"
     );
+  }
+
+  menuToggle.addEventListener("click", () => {
+    setMenuOpen(!siteNav.classList.contains("open"));
   });
 
-  // Close the menu when a link is selected.
   siteNav.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", closeMenu);
+    link.addEventListener("click", () => setMenuOpen(false));
   });
 
-  // Close using the Escape key.
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeMenu();
+    if (event.key === "Escape" && siteNav.classList.contains("open")) {
+      setMenuOpen(false);
+      menuToggle.focus();
     }
   });
 
-  // Reset mobile navigation on desktop.
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 720) {
-      closeMenu();
-    }
-  });
+  mobileLayout.addEventListener("change", () => setMenuOpen(false));
 }
 
-// LIGHT / DARK MODE SWITCHER
+// Light and dark themes. Use dark on the first visit.
 const themeToggle = document.getElementById("themeToggle");
-const root = document.documentElement;
+const themeKey = "portfolio-theme";
 
-let savedTheme = null;
-
-try {
-  savedTheme = localStorage.getItem("portfolio-theme");
-} catch (_) {
-  // Storage may be unavailable in private browsing.
-}
-
-function setTheme(theme) {
-  const lightMode = theme === "light";
-
-  root.setAttribute(
-    "data-theme",
-    lightMode ? "light" : "dark"
-  );
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
 
   if (themeToggle) {
-    themeToggle.textContent = lightMode ? "☾" : "☀";
+    const isLight = theme === "light";
+    const label = isLight ? "Switch to dark mode" : "Switch to light mode";
 
-    themeToggle.setAttribute(
-      "aria-label",
-      lightMode ? "Switch to dark mode" : "Switch to light mode"
-    );
-
-    themeToggle.setAttribute(
-      "title",
-      lightMode ? "Switch to dark mode" : "Switch to light mode"
-    );
+    themeToggle.textContent = isLight ? "☾" : "☀";
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.title = label;
   }
 }
 
-// Restore the saved theme.
-setTheme(savedTheme === "light" ? "light" : "dark");
+let initialTheme = "dark";
 
-// Switch the theme when the user clicks the button.
+try {
+  if (localStorage.getItem(themeKey) === "light") {
+    initialTheme = "light";
+  }
+} catch {
+  // Storage can be unavailable in some browser settings.
+}
+
+applyTheme(initialTheme);
+
 if (themeToggle) {
   themeToggle.addEventListener("click", () => {
-    const nextTheme =
-      root.getAttribute("data-theme") === "light"
-        ? "dark"
-        : "light";
+    const currentTheme = document.documentElement.dataset.theme;
+    const nextTheme = currentTheme === "light" ? "dark" : "light";
 
-    setTheme(nextTheme);
+    applyTheme(nextTheme);
 
     try {
-      localStorage.setItem("portfolio-theme", nextTheme);
-    } catch (_) {
-      // Theme remains active for this page.
+      localStorage.setItem(themeKey, nextTheme);
+    } catch {
+      // The selected theme still works for this visit.
     }
   });
 }
